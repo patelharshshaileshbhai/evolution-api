@@ -13,9 +13,10 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
-  const { baseUrl, apiKey, instanceName, setConfig, isConfigured } = useConfig();
+  const { baseUrl, apiKey, instanceName, setConfig } = useConfig();
   const { theme, setTheme } = useTheme();
-  // Removed localUrl/localKey states since we are hiding them
+  const [connectionUrl, setConnectionUrl] = useState(baseUrl || 'http://localhost:8080');
+  const [connectionKey, setConnectionKey] = useState(apiKey);
   const [instances, setInstances] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [newInstanceName, setNewInstanceName] = useState('');
@@ -24,14 +25,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const { socket } = useSocket();
   const [connectingInstance, setConnectingInstance] = useState<string | null>(null);
 
+  const hasConnectionConfig = !!baseUrl && !!apiKey;
+
+  useEffect(() => {
+    setConnectionUrl(baseUrl || 'http://localhost:8080');
+    setConnectionKey(apiKey);
+  }, [apiKey, baseUrl]);
+
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
-    if (isConfigured && isOpen) {
+    if (hasConnectionConfig && isOpen) {
       fetchInstances();
       interval = setInterval(() => fetchInstances(), 2500);
     }
     return () => clearInterval(interval);
-  }, [isConfigured, isOpen]);
+  }, [hasConnectionConfig, isOpen]);
 
   // Socket listeners for real-time updates
   useEffect(() => {
@@ -79,6 +87,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSaveConnection = () => {
+    const trimmedUrl = connectionUrl.trim().replace(/\/$/, '');
+    const trimmedKey = connectionKey.trim();
+
+    if (!trimmedUrl || !trimmedKey) {
+      toast.error('API URL and API key are required.');
+      return;
+    }
+
+    setConfig(trimmedUrl, trimmedKey, instanceName);
+    toast.success('Connection settings saved.');
   };
 
   const handleCreateInstance = async () => {
@@ -191,6 +212,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               >
                 <Laptop className="w-4 h-4" /> System
               </button>
+            </div>
+          </section>
+
+          <hr className="border-gray-200 dark:border-gray-800" />
+
+          <section className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Evolution API</h3>
+            <div className="grid gap-3">
+              <div>
+                <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">API URL</label>
+                <input
+                  type="text"
+                  value={connectionUrl}
+                  onChange={(e) => setConnectionUrl(e.target.value)}
+                  placeholder="http://localhost:8080"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-gray-900 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">API Key</label>
+                <input
+                  type="password"
+                  value={connectionKey}
+                  onChange={(e) => setConnectionKey(e.target.value)}
+                  placeholder="Paste your Evolution API key"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-gray-900 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  onClick={handleSaveConnection}
+                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+                >
+                  Save Connection
+                </button>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Save the API connection first, then create or select an instance.
+                </p>
+              </div>
             </div>
           </section>
 

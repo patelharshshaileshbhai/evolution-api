@@ -166,8 +166,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {/* Avatar */}
                 <div className="relative flex-shrink-0">
                   <div className="w-11 h-11 md:w-12 md:h-12 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-gray-800">
-                    {chat.profilePictureUrl ? (
-                      <img src={chat.profilePictureUrl} alt="" className="w-full h-full object-cover" />
+                    {chat.profilePicUrl ? (
+                      <img src={chat.profilePicUrl} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-gray-500 dark:text-gray-400 font-bold text-lg">
                         {(chat.pushName || chat.name || chat.remoteJid).charAt(0).toUpperCase()}

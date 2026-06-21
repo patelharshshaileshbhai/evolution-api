@@ -102,7 +102,16 @@ export const TemplateManager: React.FC<TemplateManagerProps> = ({ onSelect }) =>
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this template?')) return;
     try {
-      await templateService.deleteTemplate(instanceName, id);
+      const template = templates.find((item) => item.id === id);
+      if (!template) {
+        toast.error('Template not found');
+        return;
+      }
+
+      await templateService.deleteTemplate(instanceName, {
+        name: template.name,
+        templateId: template.templateId,
+      });
       toast.success('Template deleted');
       loadTemplates();
     } catch (error) {
@@ -246,51 +255,52 @@ export const TemplateManager: React.FC<TemplateManagerProps> = ({ onSelect }) =>
             <p className="text-xs max-w-[200px]">Create a new template to start sending structured messages.</p>
           </div>
         ) : (
-          templates.map((tpl) => (
-            <div key={tpl.id} className="bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700/50 rounded-xl p-4 group transition-all relative">
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <h4 className="font-bold text-gray-900 dark:text-gray-100 text-sm">{tpl.name}</h4>
-                  <div className="flex gap-2 mt-1">
-                    <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded font-medium border border-emerald-200 dark:border-emerald-800">{tpl.category}</span>
-                    <span className="text-[10px] bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 uppercase">{tpl.language}</span>
+          templates.map((tpl) => {
+            const headerComponent = tpl.components?.find((c: any) => c.type === 'HEADER');
+            const bodyComponent = tpl.components?.find((c: any) => c.type === 'BODY');
+            const footerComponent = tpl.components?.find((c: any) => c.type === 'FOOTER');
+
+            return (
+              <div key={tpl.id} className="bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700/50 rounded-xl p-4 group transition-all relative">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <h4 className="font-bold text-gray-900 dark:text-gray-100 text-sm">{tpl.name}</h4>
+                    <div className="flex gap-2 mt-1">
+                      <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded font-medium border border-emerald-200 dark:border-emerald-800">{tpl.category}</span>
+                      <span className="text-[10px] bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 uppercase">{tpl.language}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 opacity-100 transition-opacity absolute top-3 right-3">
+                    <button
+                      onClick={() => onSelect(tpl)}
+                      className="p-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 rounded-md transition-colors shadow-sm border border-emerald-100 dark:border-emerald-800/50 mr-1"
+                      title="Send Template"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(tpl.id)}
+                      className="p-1.5 text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-                <div className="flex gap-1 opacity-100 transition-opacity absolute top-3 right-3">
-                  <button
-                    onClick={() => onSelect(tpl)}
-                    className="p-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 rounded-md transition-colors shadow-sm border border-emerald-100 dark:border-emerald-800/50 mr-1"
-                    title="Send Template"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(tpl.id)}
-                    className="p-1.5 text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+
+                <div className="text-xs text-gray-600 dark:text-gray-300 space-y-2 bg-white dark:bg-gray-900/50 p-2 rounded border border-gray-100 dark:border-gray-800">
+                  {headerComponent?.text && (
+                    <p className="font-bold border-b border-gray-100 dark:border-gray-800 pb-1 mb-1">{headerComponent.text}</p>
+                  )}
+                  <p className="whitespace-pre-wrap leading-relaxed">{bodyComponent?.text || tpl.body || 'No content'}</p>
+                  {footerComponent?.text && (
+                    <p className="text-[10px] text-gray-400 pt-1 mt-1 border-t border-gray-100 dark:border-gray-800">
+                      {footerComponent.text}
+                    </p>
+                  )}
                 </div>
               </div>
-
-              {/* Preview */}
-              <div className="text-xs text-gray-600 dark:text-gray-300 space-y-2 bg-white dark:bg-gray-900/50 p-2 rounded border border-gray-100 dark:border-gray-800">
-                {tpl.components?.find((c: any) => c.type === 'HEADER')?.text && (
-                  <p className="font-bold border-b border-gray-100 dark:border-gray-800 pb-1 mb-1">
-                    {tpl.components.find((c: any) => c.type === 'HEADER').text}
-                  </p>
-                )}
-                <p className="whitespace-pre-wrap leading-relaxed">
-                  {tpl.components?.find((c: any) => c.type === 'BODY')?.text || tpl.body || 'No content'}
-                </p>
-                {tpl.components?.find((c: any) => c.type === 'FOOTER')?.text && (
-                  <p className="text-[10px] text-gray-400 pt-1 mt-1 border-t border-gray-100 dark:border-gray-800">
-                    {tpl.components.find((c: any) => c.type === 'FOOTER').text}
-                  </p>
-                )}
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
